@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    /* font-family: Arial, sans-serif; */
+  }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  .gallery img {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .viewer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 1);
+  }
+
+  .viewer.active {
+    display: flex;
+  }
+
+  #largeImage {
+    display: block;
+    max-width: 85vw;
+    max-height: 90vh;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+    touch-action: none;
+    cursor: grab;
+    transform-origin: center center;
+  }
+
+  #largeImage.dragging {
+    cursor: grabbing;
+  }
+
+  .nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    transform: translateY(-50%);
+    padding: 8px 12px;
+    border: 0;
+    background: none;
+    color: white;
+    font-family: monospace;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .prev { left: 10px; }
+  .next { right: 10px; }
+</style>
+</head>
+<body>
+<br>
+<a href="../links.html">Return to Links</a><br>
+<p>Click on an image to enter gallery view. Esc to exit, scroll to zoom, click and drag to pan, arrow keys to cycle the gallery.</p>
+<h2>Bianchi Group Packings</h2>
+<div class="gallery">
+  <img src="../i/circlePackings/bi10_7_strip.png">
+  <img src="../i/circlePackings/bi10_8_strip.png">
+  <img src="../i/circlePackings/bi10_9_strip.png">
+  <img src="../i/circlePackings/bi13_9_strip.png">
+  <img src="../i/circlePackings/bi13_10_strip.png">
+  <img src="../i/circlePackings/bi15_7_strip.png">
+  <img src="../i/circlePackings/bi15_8_strip.png">
+  <img src="../i/circlePackings/bi17_8_strip.png">
+  <img src="../i/circlePackings/bi17_11_strip.png">
+  <img src="../i/circlePackings/bi17_12_strip.png">
+  <img src="../i/circlePackings/bi17_13_strip.png">
+  <img src="../i/circlePackings/bi21_9_strip.png">
+  <img src="../i/circlePackings/bi21_11_strip.png">
+  <img src="../i/circlePackings/bi30_8_strip.png">
+  <img src="../i/circlePackings/bi30_9_strip.png">
+  <img src="../i/circlePackings/bi30_10_strip.png">
+  <img src="../i/circlePackings/bi30_11_strip.png">
+  <img src="../i/circlePackings/bi33_7_strip.png">
+  <img src="../i/circlePackings/bi33_10_strip.png">
+  <img src="../i/circlePackings/bi33_11_strip.png">
+  <img src="../i/circlePackings/bi33_12_strip.png">
+  <img src="../i/circlePackings/bi33_13_strip.png">
+  <img src="../i/circlePackings/bi33_15_strip.png">
+  <img src="../i/circlePackings/bi39_9_strip.png">
+  <img src="../i/circlePackings/bi39_10_strip.png">
+  
+</div>
+
+<div class="viewer" id="viewer">
+  <button class="nav prev" id="prev" aria-label="Previous image">&lt;</button>
+  <img id="largeImage" alt="">
+  <button class="nav next" id="next" aria-label="Next image">&gt;</button>
+</div>
+
+<script>
+  const images = [...document.querySelectorAll('.gallery img')];
+  const viewer = document.getElementById('viewer');
+  const largeImage = document.getElementById('largeImage');
+
+  let current = 0;
+  let scale = 1;
+  let x = 0;
+  let y = 0;
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+
+  function update() {
+    largeImage.style.transform =
+      `translate(${x}px, ${y}px) scale(${scale})`;
+  }
+
+  function openImage(index) {
+    current = (index + images.length) % images.length;
+    largeImage.src = images[current].src;
+    largeImage.alt = images[current].alt;
+    scale = 1;
+    x = 0;
+    y = 0;
+    update();
+    viewer.classList.add('active');
+  }
+
+  function changeImage(direction) {
+    openImage(current + direction);
+  }
+
+  function closeViewer() {
+    viewer.classList.remove('active');
+    dragging = false;
+  }
+
+  images.forEach((img, index) => {
+    img.addEventListener('click', () => openImage(index));
+  });
+
+  document.getElementById('prev').addEventListener('click', () => changeImage(-1));
+  document.getElementById('next').addEventListener('click', () => changeImage(1));
+
+  viewer.addEventListener('click', e => {
+    if (e.target === viewer) closeViewer();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!viewer.classList.contains('active')) return;
+
+    if (e.key === 'Escape') closeViewer();
+    if (e.key === 'ArrowLeft') changeImage(-1);
+    if (e.key === 'ArrowRight') changeImage(1);
+  });
+
+  // Zoom around the mouse pointer.
+  viewer.addEventListener('wheel', e => {
+    if (!viewer.classList.contains('active')) return;
+    e.preventDefault();
+
+    const oldScale = scale;
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    scale = Math.max(1, Math.min(8, scale * factor));
+
+    const rect = largeImage.getBoundingClientRect();
+    const mouseX = e.clientX - (rect.left + rect.width / 2);
+    const mouseY = e.clientY - (rect.top + rect.height / 2);
+    const actualFactor = scale / oldScale;
+
+    x -= mouseX * (actualFactor - 1);
+    y -= mouseY * (actualFactor - 1);
+
+    if (scale === 1) {
+      x = 0;
+      y = 0;
+    }
+
+    update();
+  }, { passive: false });
+
+  // Drag the zoomed image.
+  largeImage.addEventListener('pointerdown', e => {
+    if (scale <= 1) return;
+
+    e.preventDefault();
+    dragging = true;
+    startX = e.clientX - x;
+    startY = e.clientY - y;
+    largeImage.classList.add('dragging');
+    largeImage.setPointerCapture(e.pointerId);
+  });
+
+  largeImage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+
+    x = e.clientX - startX;
+    y = e.clientY - startY;
+    update();
+  });
+
+  function stopDragging() {
+    dragging = false;
+    largeImage.classList.remove('dragging');
+  }
+
+  largeImage.addEventListener('pointerup', stopDragging);
+  largeImage.addEventListener('pointercancel', stopDragging);
+</script>
+
+</body>
+</html>
